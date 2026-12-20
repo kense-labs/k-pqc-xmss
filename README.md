@@ -1,6 +1,6 @@
 # k-pqc-xmss
 
-K2013 · 梅克尔树有状态签名 · **v0.1.0** · K `>=0.8.5` · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
+K2013 · 梅克尔树有状态签名 · **v0.1.1** · K `>=0.8.5` · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
 
 RFC 8391 XMSS / XMSS^MT 有状态梅克尔签名：WOTS+ 哈希链、L-tree 叶节点压缩、多层树索引分解及零叶复用状态推进校验。
 
@@ -11,7 +11,7 @@ RFC 8391 XMSS / XMSS^MT 有状态梅克尔签名：WOTS+ 哈希链、L-tree 叶�
 在消费项目运行以下命令安装并锁定兼容版本，随后在源码中 `import pqc_xmss;`：
 
 ```sh
-k add kense-labs/k-pqc-xmss --version "^0.1.0"
+k add kense-labs/k-pqc-xmss --version "^0.1.1"
 k lock
 k audit
 ```
