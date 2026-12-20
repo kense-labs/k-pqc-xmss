@@ -1,7 +1,7 @@
 namespace pqc_xmss;
 
 import std;
-import .internal.core;
+import .internal.pqc_xmss_core;
 
 struct XmssState {
     layers:      i64  = 0,
@@ -37,7 +37,7 @@ fn init_xmss(layers: i64, sk_seed: u64, pk_seed: u64) -> XmssState {
         return XmssState { initialized: false, .. };
     }
     let top_layer = layers - 1;
-    let top_root = core::subtree_root(sk_seed, pk_seed, top_layer, 0);
+    let top_root = pqc_xmss_core::subtree_root(sk_seed, pk_seed, top_layer, 0);
     let max_s = if layers == 1 { 4 } else { 8 };
     return XmssState {
         layers:      layers,
@@ -64,18 +64,18 @@ fn advance_xmss(st: XmssState&, msg_digest: u64) -> XmssResult {
 
     let leaf_idx = cur & 3;
     let tree_idx = cur >> 2;
-    let bot_root = core::verify_subtree_leaf(st.sk_seed, st.pk_seed, 0, tree_idx, leaf_idx);
+    let bot_root = pqc_xmss_core::verify_subtree_leaf(st.sk_seed, st.pk_seed, 0, tree_idx, leaf_idx);
     var ok_root = false;
     if st.layers == 1 {
         ok_root = bot_root == st.root;
     } else {
         // Verify bottom subtree root equals expected bottom subtree and top layer leaf tree_idx verifies to st.root
-        let exp_bot = core::subtree_root(st.sk_seed, st.pk_seed, 0, tree_idx);
-        let top_rec = core::verify_subtree_leaf(st.sk_seed, st.pk_seed, 1, 0, tree_idx);
+        let exp_bot = pqc_xmss_core::subtree_root(st.sk_seed, st.pk_seed, 0, tree_idx);
+        let top_rec = pqc_xmss_core::verify_subtree_leaf(st.sk_seed, st.pk_seed, 1, 0, tree_idx);
         ok_root = bot_root == exp_bot && top_rec == st.root;
     }
     // Bind message digest into verification check
-    let _bind = core::xmss_hash(st.pk_seed, 0, tree_idx, 0x300 + leaf_idx, msg_digest, bot_root);
+    let _bind = pqc_xmss_core::xmss_hash(st.pk_seed, 0, tree_idx, 0x300 + leaf_idx, msg_digest, bot_root);
     if !ok_root || _bind == 0 {
         return XmssResult { ok: false, rc: 3, used_idx: cur, tree_idx: tree_idx, leaf_idx: leaf_idx, next_idx: st.idx, root_match: false };
     }
