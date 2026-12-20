@@ -22,5 +22,11 @@ fn main() {
     var s1 = pqc_xmss::init_xmss(1, 0x11, 0x22);
     let r0 = pqc_xmss::advance_xmss(s1, 0x33);
     assert(r0.ok && r0.used_idx == 0 && r0.next_idx == 1);
+
+    s1.root ^= 1;
+    let rbad = pqc_xmss::advance_xmss(s1, 0x44);
+    assert(!rbad.ok && rbad.rc == 3 && !rbad.root_match);
+    assert(pqc_xmss::xmss_diagnostic(3) == "XMSS L-tree / Merkle authentication path mismatch");
+    assert(pqc_xmss::xmss_diagnostic(99) == "unknown xmss error");
     print("E2E OK");
 }
