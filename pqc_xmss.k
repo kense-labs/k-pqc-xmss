@@ -32,7 +32,7 @@ fn xmss_diagnostic(rc: i64) -> const u8[:] {
     return "unknown xmss error";
 }
 
-fn init_xmss(layers: i64, sk_seed: u64, pk_seed: u64) -> XmssState {
+inline fn init_xmss(layers: i64, sk_seed: u64, pk_seed: u64) -> XmssState {
     if layers != 1 && layers != 2 {
         return XmssState { initialized: false, .. };
     }
@@ -52,7 +52,7 @@ fn init_xmss(layers: i64, sk_seed: u64, pk_seed: u64) -> XmssState {
 }
 
 // Advance XMSS / XMSS^MT state monotonically with zero leaf reuse and L-tree/Merkle verification
-fn advance_xmss(st: XmssState&, msg_digest: u64) -> XmssResult {
+inline fn advance_xmss(st: XmssState&, msg_digest: u64) -> XmssResult {
     if !st.initialized || (st.layers != 1 && st.layers != 2) || st.idx < 0 {
         return XmssResult { ok: false, rc: 1, .. };
     }
@@ -64,18 +64,16 @@ fn advance_xmss(st: XmssState&, msg_digest: u64) -> XmssResult {
 
     let leaf_idx = cur & 3;
     let tree_idx = cur >> 2;
-    let bot_root = pqc_xmss_core::verify_subtree_leaf(st.sk_seed, st.pk_seed, 0, tree_idx, leaf_idx);
+    let bot = pqc_xmss_core::verify_subtree_leaf_pair(st.sk_seed, st.pk_seed, 0, tree_idx, leaf_idx);
     var ok_root = false;
     if st.layers == 1 {
-        ok_root = bot_root == st.root;
+        ok_root = bot.auth_root == st.root;
     } else {
-        // Verify bottom subtree root equals expected bottom subtree and top layer leaf tree_idx verifies to st.root
-        let exp_bot = pqc_xmss_core::subtree_root(st.sk_seed, st.pk_seed, 0, tree_idx);
-        let top_rec = pqc_xmss_core::verify_subtree_leaf(st.sk_seed, st.pk_seed, 1, 0, tree_idx);
-        ok_root = bot_root == exp_bot && top_rec == st.root;
+        let top = pqc_xmss_core::verify_subtree_leaf_pair(st.sk_seed, st.pk_seed, 1, 0, tree_idx);
+        ok_root = bot.auth_root == bot.exp_root && top.auth_root == st.root;
     }
     // Bind message digest into verification check
-    let _bind = pqc_xmss_core::xmss_hash(st.pk_seed, 0, tree_idx, 0x300 + leaf_idx, msg_digest, bot_root);
+    let _bind = pqc_xmss_core::xmss_hash(st.pk_seed, 0, tree_idx, 0x300 + leaf_idx, msg_digest, bot.auth_root);
     if !ok_root || _bind == 0 {
         return XmssResult { ok: false, rc: 3, used_idx: cur, tree_idx: tree_idx, leaf_idx: leaf_idx, next_idx: st.idx, root_match: false };
     }
